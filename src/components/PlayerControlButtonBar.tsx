@@ -1,9 +1,11 @@
 import { Next, Pause, Play, Prev } from "@/icons/PlayerIcons";
+import { Shuffle } from "@/icons/Shuffle";
+import { Repeat } from "@/icons/Repeat";
 import { useCurrentMusic } from "@/hooks/UseCurrentMusic";
 import { usePlayerStore } from "@/store/playerStore";
 
 export function PlayerControlButtonBar() {
-  const {currentMusic, isPlaying, setIsPlaying, setCurrentMusic} = usePlayerStore(state => state);
+  const {currentMusic, isPlaying, setIsPlaying, setCurrentMusic, isShuffleActive, setIsShuffleActive, isRepeatActive, setIsRepeatActive} = usePlayerStore(state => state);
   const { getNextSong, getPreviousSong } = useCurrentMusic(currentMusic);
 
 
@@ -27,8 +29,19 @@ export function PlayerControlButtonBar() {
     }
   }
 
+  const onShuffle = () => {
+    setIsShuffleActive(!isShuffleActive);
+  }
+
+  const onRepeat = () => {
+    setIsRepeatActive(!isRepeatActive);
+  }
+
   return (
     <div className="flex justify-center flex-row flex-nowrap items-center gap-4">
+      <button className={`hover:scale-110 ${isShuffleActive ? 'text-green-500' : ''}`} onClick={onShuffle} title="Shuffle">
+        <Shuffle />
+      </button>
       <button className="hover:scale-110" onClick={onPrevSong} title="Previous song">
         <Prev/>
       </button>
@@ -37,6 +50,9 @@ export function PlayerControlButtonBar() {
       </button>
       <button className="hover:scale-110" onClick={onNextSong} title="Next song">
         <Next/>
+      </button>
+      <button className={`hover:scale-110 ${isRepeatActive ? 'text-green-500' : ''}`} onClick={onRepeat} title="Repeat">
+        <Repeat />
       </button>
     </div>
   );

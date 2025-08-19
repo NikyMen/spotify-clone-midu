@@ -1,0 +1,133 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { playlists, songs } from '../lib/data';
+import { CardPlayButton } from '../components/CardPlayButton';
+import { usePlayerStore } from '../store/playerStore';
+import { Play } from '../icons/PlayerIcons';
+
+const searchQuery = Astro.url.searchParams.get('q') || '';
+
+const filteredPlaylists = playlists.filter(playlist =>
+  playlist.title.toLowerCase().includes(searchQuery.toLowerCase())
+);
+
+const filteredSongs = songs.filter(song =>
+  song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  song.artists.some(artist => artist.toLowerCase().includes(searchQuery.toLowerCase())) ||
+  song.album.toLowerCase().includes(searchQuery.toLowerCase())
+);
+---
+
+<Layout title="Search">
+  <div class="p-4">
+    <h1 class="text-2xl font-bold mb-4">Buscar</h1>
+    <form action="/search" method="get" class="mb-4">
+      <input
+        type="text"
+        name="q"
+        placeholder="Buscar canciones o playlists..."
+        class="w-full p-2 rounded-md bg-zinc-800 text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+        value={searchQuery}
+      />
+    </form>
+
+    {searchQuery && (
+      <div class="mt-8">
+        <h2 class="text-xl font-bold mb-4">Resultados de búsqueda para "{searchQuery}"</h2>
+
+        {filteredPlaylists.length > 0 && (
+          <div class="mb-8">
+            <h3 class="text-lg font-bold mb-2">Playlists</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {filteredPlaylists.map(playlist => (
+                <article
+                  class="group relative hover:bg-zinc-800 shadow-lg hover:shadow-xl bg-zinc-500/30 rounded-md ransi transition-all duration-300"
+                >
+                  <div
+                    class=`absolute right-4 bottom-20 translate-y-4
+                    transition-all duration-500 opacity-0
+                    group-hover:translate-y-0 group-hover:opacity-100
+                    z-10
+                  `
+                  >
+                    <CardPlayButton id={playlist.id} client:visible />
+                  </div>
+
+                  <a
+                    href={`/playlist/${playlist.id}`}
+                    class="playlist-item transition-all duration-300 flex relative p-2 overflow-hidden gap-2 pb-6 rounded-md w-44 flex-col"
+                    transition:name={`playlist ${playlist.id} box`}
+                  >
+                    <picture class="aspect-square w-full h-auto flex-none">
+                      <img
+                        src={playlist.cover}
+                        alt={`Cover of ${playlist.title} by ${playlist.artists.join(', ')}`}
+                        class="object-cover w-full h-full rounded-md"
+                        transition:name={`playlist ${playlist.id} image`}
+                      />
+                    </picture>
+
+                    <div class="flex flex-auto flex-col px-2">
+                      <h4 class="text-white text-sm" transition:name={`playlist ${playlist.id} title`}>
+                        {playlist.title}
+                      </h4>
+
+                      <span
+                        class="text-xs text-gray-400"
+                        transition:name={`playlist ${playlist.id} artists`}
+                      >
+                        {playlist.artists.join(', ')}
+                      </span>
+                    </div>
+                  </a>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {filteredSongs.length > 0 && (
+          <div>
+            <h3 class="text-lg font-bold mb-2">Canciones</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {filteredSongs.map(song => (
+                <div class="bg-zinc-800 rounded-md p-4 relative group" client:load>
+                  <img src={song.image} alt={song.title} class="w-full h-auto rounded-md mb-2" />
+                  <h4 class="font-bold text-white">{song.title}</h4>
+                  <p class="text-zinc-400 text-sm">{song.artists.join(', ')}</p>
+                  <p class="text-zinc-400 text-sm">{song.album}</p>
+                  <button
+                    class="absolute right-4 bottom-4 bg-green-500 rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    onClick={() => {
+                      const selectedPlaylist = playlists.find(p => p.albumId === song.albumId) || null;
+                      const songsInPlaylist = songs.filter(s => s.albumId === song.albumId);
+
+                      usePlayerStore.setState({
+                        currentMusic: {
+                          playlist: selectedPlaylist,
+                          song: song,
+                          songs: songsInPlaylist
+                        },
+                        isPlaying: true
+                      });
+                    }}
+                  >
+                    <Play />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {filteredPlaylists.length === 0 && filteredSongs.length === 0 && (
+          <p class="text-zinc-400">No se encontraron resultados para "{searchQuery}".</p>
+        )}
+      </div>
+    )}
+
+    {!searchQuery && (
+      <p class="text-zinc-400">Escribe algo en la barra de búsqueda para encontrar canciones o playlists.</p>
+    )}
+  </div>
+</Layout>

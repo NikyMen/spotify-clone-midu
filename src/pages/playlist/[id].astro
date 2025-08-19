@@ -4,6 +4,14 @@ import { CardPlayButton } from "@/components/CardPlayButton"
 import { allPlaylists, songs } from "@/lib/data"
 import {MusicsTable} from "@/components/MusicsTable"
 
+export async function getStaticPaths() {
+  return allPlaylists.map(playlist => ({
+    params: {
+      id: playlist.id
+    }
+  }))
+}
+
 const { id } = Astro.params
 
 const playlist = allPlaylists.find((playlist) => playlist.id === id)

@@ -8,7 +8,7 @@ import { usePlayerStore } from "@/store/playerStore"
 
 
 export function Player() {
-  const {currentMusic, isPlaying, volume, setCurrentMusic} = usePlayerStore(state => state);
+  const {currentMusic, isPlaying, volume, setCurrentMusic, isRepeatActive} = usePlayerStore(state => state);
   const audioRef = useRef();
   const {getNextSong} = useCurrentMusic(currentMusic)
 
@@ -26,8 +26,13 @@ export function Player() {
   useEffect(() => {
     const {song, playlist} = currentMusic;
     if (song) {
-      audioRef.current.src = `/music/${playlist?.id}/0${song.id}.mp3`;
-      play();
+      const folderId = playlist?.albumId ?? song.albumId;
+      const audioUrl = `/music/${folderId}/0${song.id}.mp3`;
+      console.log('[Player] Setting audio src to:', audioUrl);
+      if (audioRef.current) {
+        audioRef.current.src = audioUrl;
+        play();
+      }
     }
   }, [currentMusic])
 
@@ -38,6 +43,10 @@ export function Player() {
   }
 
   function onNextSong() {
+    if (isRepeatActive) {
+      audioRef.current.play()
+      return;
+    }
     const nextSong = getNextSong();
     if (nextSong) {
       setCurrentMusic({...currentMusic, song: nextSong});
@@ -55,6 +64,10 @@ export function Player() {
           <PlayerSoundControl audio={audioRef}/>
           <audio ref={audioRef}
                  onEnded={onNextSong}
+                 onError={(e) => {
+                   const el = e.currentTarget;
+                   console.error('[Player] Audio error for src:', el?.src);
+                 }}
           />
         </div>
       </div>
